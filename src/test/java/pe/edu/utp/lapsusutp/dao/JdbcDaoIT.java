@@ -91,8 +91,8 @@ class JdbcDaoIT {
         assertEquals(usuario.getNombres(), actualizado.getNombres());
         assertEquals(usuario.getApellidos(), actualizado.getApellidos());
         assertEquals(usuario.getCorreo(), actualizado.getCorreo());
-        assertEquals(usuario.getContrasenaHash(), actualizado.getContrasenaHash());
-        assertEquals(new BigDecimal("8.56"), actualizado.getSaldo());
+        assertEquals(nuevo.getContrasenaHash(), actualizado.getContrasenaHash());
+        assertEquals(new BigDecimal("12.34"), actualizado.getSaldo());
         assertEquals(usuario.getCreadoEn(), actualizado.getCreadoEn());
 
         assertTrue(usuarioDAO.desactivar(id));

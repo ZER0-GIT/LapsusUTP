@@ -12,9 +12,13 @@ public interface UsuarioDAO {
 
     Optional<Usuario> buscarPorId(long idUsuario) throws SQLException;
 
+    Optional<Usuario> buscarPorCorreo(String correo) throws SQLException;
+
     List<Usuario> listar() throws SQLException;
 
     boolean actualizar(Usuario usuario) throws SQLException;
+
+    boolean actualizarContrasena(long idUsuario, String contrasenaHash) throws SQLException;
 
     boolean desactivar(long idUsuario) throws SQLException;
 }

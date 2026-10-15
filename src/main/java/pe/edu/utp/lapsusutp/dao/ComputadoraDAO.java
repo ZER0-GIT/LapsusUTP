@@ -12,9 +12,13 @@ public interface ComputadoraDAO {
 
     Optional<Computadora> buscarPorId(long idComputadora) throws SQLException;
 
+    Optional<Computadora> buscarPorCodigo(String codigo) throws SQLException;
+
     List<Computadora> listar() throws SQLException;
 
     boolean actualizar(Computadora computadora) throws SQLException;
 
     boolean desactivar(long idComputadora) throws SQLException;
+
+    boolean cambiarEstadoAdministrativo(long idComputadora, boolean habilitada) throws SQLException;
 }

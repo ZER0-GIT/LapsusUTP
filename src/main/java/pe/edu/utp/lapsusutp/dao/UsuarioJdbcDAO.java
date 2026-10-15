@@ -56,6 +56,17 @@ public final class UsuarioJdbcDAO implements UsuarioDAO {
     }
 
     @Override
+    public Optional<Usuario> buscarPorCorreo(String correo) throws SQLException {
+        String sql = "SELECT " + COLUMNAS + " FROM usuario WHERE correo = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, correo);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(mapear(result)) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
     public List<Usuario> listar() throws SQLException {
         String sql = "SELECT " + COLUMNAS + " FROM usuario ORDER BY id_usuario";
         List<Usuario> usuarios = new ArrayList<>();
@@ -71,13 +82,25 @@ public final class UsuarioJdbcDAO implements UsuarioDAO {
     @Override
     public boolean actualizar(Usuario usuario) throws SQLException {
         String sql = """
-                UPDATE usuario SET nombres = ?, apellidos = ?, correo = ?, contrasena_hash = ?,
-                    rol = ?, saldo = ?, activo = ?
+                UPDATE usuario SET nombres = ?, apellidos = ?, correo = ?, rol = ?
                 WHERE id_usuario = ?
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            asignarDatos(statement, usuario);
-            statement.setLong(8, Objects.requireNonNull(usuario.getIdUsuario(), "Falta idUsuario."));
+            statement.setString(1, usuario.getNombres());
+            statement.setString(2, usuario.getApellidos());
+            statement.setString(3, usuario.getCorreo());
+            statement.setString(4, usuario.getRol());
+            statement.setLong(5, Objects.requireNonNull(usuario.getIdUsuario(), "Falta idUsuario."));
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    @Override
+    public boolean actualizarContrasena(long idUsuario, String contrasenaHash) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "UPDATE usuario SET contrasena_hash = ? WHERE id_usuario = ?")) {
+            statement.setString(1, contrasenaHash);
+            statement.setLong(2, idUsuario);
             return statement.executeUpdate() > 0;
         }
     }

@@ -12,6 +12,8 @@ public interface CategoriaPCDAO {
 
     Optional<CategoriaPC> buscarPorId(long idCategoriaPC) throws SQLException;
 
+    Optional<CategoriaPC> buscarPorNombre(String nombre) throws SQLException;
+
     List<CategoriaPC> listar() throws SQLException;
 
     boolean actualizar(CategoriaPC categoria) throws SQLException;

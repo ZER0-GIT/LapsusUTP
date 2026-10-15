@@ -49,6 +49,17 @@ public final class CategoriaPCJdbcDAO implements CategoriaPCDAO {
     }
 
     @Override
+    public Optional<CategoriaPC> buscarPorNombre(String nombre) throws SQLException {
+        String sql = "SELECT " + COLUMNAS + " FROM categoria_pc WHERE nombre = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, nombre);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(mapear(result)) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
     public List<CategoriaPC> listar() throws SQLException {
         String sql = "SELECT " + COLUMNAS + " FROM categoria_pc ORDER BY id_categoria_pc";
         List<CategoriaPC> categorias = new ArrayList<>();

@@ -52,6 +52,17 @@ public final class ComputadoraJdbcDAO implements ComputadoraDAO {
     }
 
     @Override
+    public Optional<Computadora> buscarPorCodigo(String codigo) throws SQLException {
+        String sql = "SELECT " + COLUMNAS + " FROM computadora WHERE codigo = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, codigo);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(mapear(result)) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
     public List<Computadora> listar() throws SQLException {
         String sql = "SELECT " + COLUMNAS + " FROM computadora ORDER BY id_computadora";
         List<Computadora> computadoras = new ArrayList<>();
@@ -79,9 +90,15 @@ public final class ComputadoraJdbcDAO implements ComputadoraDAO {
 
     @Override
     public boolean desactivar(long idComputadora) throws SQLException {
+        return cambiarEstadoAdministrativo(idComputadora, false);
+    }
+
+    @Override
+    public boolean cambiarEstadoAdministrativo(long idComputadora, boolean habilitada) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "UPDATE computadora SET habilitada = FALSE WHERE id_computadora = ?")) {
-            statement.setLong(1, idComputadora);
+                "UPDATE computadora SET habilitada = ? WHERE id_computadora = ?")) {
+            statement.setBoolean(1, habilitada);
+            statement.setLong(2, idComputadora);
             return statement.executeUpdate() > 0;
         }
     }
