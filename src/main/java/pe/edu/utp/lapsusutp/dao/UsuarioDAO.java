@@ -12,6 +12,8 @@ public interface UsuarioDAO {
 
     Optional<Usuario> buscarPorId(long idUsuario) throws SQLException;
 
+    Optional<Usuario> buscarPorIdParaActualizar(long idUsuario) throws SQLException;
+
     Optional<Usuario> buscarPorCorreo(String correo) throws SQLException;
 
     List<Usuario> listar() throws SQLException;

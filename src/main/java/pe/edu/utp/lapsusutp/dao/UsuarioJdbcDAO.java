@@ -46,7 +46,19 @@ public final class UsuarioJdbcDAO implements UsuarioDAO {
 
     @Override
     public Optional<Usuario> buscarPorId(long idUsuario) throws SQLException {
-        String sql = "SELECT " + COLUMNAS + " FROM usuario WHERE id_usuario = ?";
+        return buscarPorId(idUsuario, false);
+    }
+
+    @Override
+    public Optional<Usuario> buscarPorIdParaActualizar(long idUsuario) throws SQLException {
+        if (connection.getAutoCommit()) {
+            throw new SQLException("Se requiere una transacción explícita para bloquear el usuario.");
+        }
+        return buscarPorId(idUsuario, true);
+    }
+
+    private Optional<Usuario> buscarPorId(long idUsuario, boolean bloquear) throws SQLException {
+        String sql = "SELECT " + COLUMNAS + " FROM usuario WHERE id_usuario = ?" + (bloquear ? " FOR UPDATE" : "");
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, idUsuario);
             try (ResultSet result = statement.executeQuery()) {

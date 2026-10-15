@@ -42,7 +42,19 @@ public final class ComputadoraJdbcDAO implements ComputadoraDAO {
 
     @Override
     public Optional<Computadora> buscarPorId(long idComputadora) throws SQLException {
-        String sql = "SELECT " + COLUMNAS + " FROM computadora WHERE id_computadora = ?";
+        return buscarPorId(idComputadora, false);
+    }
+
+    @Override
+    public Optional<Computadora> buscarPorIdParaActualizar(long idComputadora) throws SQLException {
+        if (connection.getAutoCommit()) {
+            throw new SQLException("Se requiere una transacción explícita para bloquear la computadora.");
+        }
+        return buscarPorId(idComputadora, true);
+    }
+
+    private Optional<Computadora> buscarPorId(long idComputadora, boolean bloquear) throws SQLException {
+        String sql = "SELECT " + COLUMNAS + " FROM computadora WHERE id_computadora = ?" + (bloquear ? " FOR UPDATE" : "");
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, idComputadora);
             try (ResultSet result = statement.executeQuery()) {

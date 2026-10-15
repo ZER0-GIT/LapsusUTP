@@ -12,6 +12,8 @@ public interface ComputadoraDAO {
 
     Optional<Computadora> buscarPorId(long idComputadora) throws SQLException;
 
+    Optional<Computadora> buscarPorIdParaActualizar(long idComputadora) throws SQLException;
+
     Optional<Computadora> buscarPorCodigo(String codigo) throws SQLException;
 
     List<Computadora> listar() throws SQLException;
