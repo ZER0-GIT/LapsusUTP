@@ -1,0 +1,26 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html"
+ xmlns:p="primefaces" template="/WEB-INF/plantilla.xhtml">
+ <ui:define name="contenido">
+  <h2><h:outputText value="#{texto.categorias}"/></h2>
+  <h:form id="form">
+   <p:messages id="avisos"/>
+   <h:panelGrid id="editor" columns="2">
+    <p:outputLabel for="nombre" value="#{texto.nombre}"/>
+    <p:inputText id="nombre" value="#{categoriasBean.nombre}" required="true"/>
+    <p:outputLabel for="tarifa" value="#{texto.tarifa}"/>
+    <p:inputNumber id="tarifa" value="#{categoriasBean.tarifa}" required="true" decimalPlaces="2" minValue="0.01"/>
+    <p:commandButton value="#{texto.guardar}" action="#{categoriasBean.guardar}" process="@this editor" update="@form"/>
+    <p:commandButton value="#{texto.nuevo}" action="#{categoriasBean.nuevo}" process="@this" update="editor" resetValues="true"/>
+   </h:panelGrid>
+   <p:dataTable value="#{categoriasBean.filas}" var="fila" rows="5" paginator="true">
+    <p:column headerText="#{texto.nombre}" filterBy="#{fila.nombre}"><h:outputText value="#{fila.nombre}"/></p:column>
+    <p:column headerText="#{texto.tarifa}"><h:outputText value="#{fila.tarifa}"/></p:column>
+    <p:column headerText="#{texto.estado}"><h:outputText value="#{fila.activa ? texto.activa : texto.inactiva}"/></p:column>
+    <p:column headerText="#{texto.acciones}">
+     <p:commandButton value="#{texto.editar}" action="#{categoriasBean.editar(fila)}" process="@this" update=":form:editor" resetValues="true"/>
+     <p:commandButton value="#{texto.desactivar}" rendered="#{fila.activa}" action="#{categoriasBean.desactivar(fila)}" process="@this" update="@form"/>
+    </p:column>
+   </p:dataTable>
+  </h:form>
+ </ui:define>
+</ui:composition>

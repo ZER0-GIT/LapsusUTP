@@ -119,9 +119,14 @@ public final class UsuarioJdbcDAO implements UsuarioDAO {
 
     @Override
     public boolean desactivar(long idUsuario) throws SQLException {
+        return cambiarEstado(idUsuario, false);
+    }
+
+    public boolean cambiarEstado(long idUsuario, boolean activo) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "UPDATE usuario SET activo = FALSE WHERE id_usuario = ?")) {
-            statement.setLong(1, idUsuario);
+                "UPDATE usuario SET activo = ? WHERE id_usuario = ?")) {
+            statement.setBoolean(1, activo);
+            statement.setLong(2, idUsuario);
             return statement.executeUpdate() > 0;
         }
     }

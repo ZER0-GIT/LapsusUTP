@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<f:view xmlns:f="jakarta.faces.core" xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets" locale="#{idiomaBean.idioma}">
+<html lang="#{idiomaBean.idioma}" data-bs-theme="dark">
+<h:head>
+ <title>LapsusUTP</title>
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <link rel="stylesheet" href="#{request.contextPath}/assets/vendor/bootstrap/bootstrap.min.css"/>
+ <link rel="stylesheet" href="#{request.contextPath}/assets/lapsus.css"/>
+</h:head>
+<h:body>
+ <header class="lapsus-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <strong>LapsusUTP · #{texto.modulo}</strong>
+  <div class="d-flex gap-2 align-items-center">
+   <h:form styleClass="d-flex gap-2">
+    <h:outputLabel for="idioma" value="#{texto.idioma}" styleClass="align-self-center"/>
+    <h:selectOneMenu id="idioma" value="#{idiomaBean.idioma}" styleClass="form-select form-select-sm">
+     <f:selectItem itemValue="es" itemLabel="Español"/><f:selectItem itemValue="en" itemLabel="English"/>
+     <f:ajax listener="#{idiomaBean.aplicar}" render="@all"/>
+    </h:selectOneMenu>
+   </h:form>
+   <form method="post" action="#{request.contextPath}/salir"><button class="btn btn-sm btn-outline-light">#{texto.salir}</button></form>
+  </div>
+ </header>
+ <div class="lapsus-shell">
+  <aside class="lapsus-nav"><nav aria-label="#{texto.navegacion}">
+   <h:outputLink value="#{request.contextPath}/computadoras">#{texto.equipos} · JSP</h:outputLink>
+   <h:link outcome="/equipos" value="#{texto.equipos} · JSF"/>
+   <h:link outcome="/categorias" value="#{texto.categorias} · PrimeFaces"/>
+  </nav></aside>
+  <main class="lapsus-main"><section class="lapsus-card"><ui:insert name="contenido"/></section></main>
+ </div>
+</h:body>
+</html>
+</f:view>

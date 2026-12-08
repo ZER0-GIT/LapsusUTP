@@ -1,9 +1,9 @@
 package pe.edu.utp.lapsusutp.facade;
 
-import pe.edu.utp.lapsusutp.dao.CategoriaPCJdbcDAO;
-import pe.edu.utp.lapsusutp.dao.ComputadoraJdbcDAO;
-import pe.edu.utp.lapsusutp.dao.UsuarioJdbcDAO;
-import pe.edu.utp.lapsusutp.dao.SesionJdbcDAO;
+import pe.edu.utp.lapsusutp.dao.CategoriaPCDAO;
+import pe.edu.utp.lapsusutp.dao.ComputadoraDAO;
+import pe.edu.utp.lapsusutp.dao.UsuarioDAO;
+import pe.edu.utp.lapsusutp.dao.JdbcDaoFactory;
 import pe.edu.utp.lapsusutp.dto.CategoriaPCDatosDTO;
 import pe.edu.utp.lapsusutp.dto.ComputadoraDatosDTO;
 import pe.edu.utp.lapsusutp.dto.UsuarioDTO;
@@ -35,13 +35,14 @@ public final class LapsusFacade {
     }
 
     public LapsusFacade(Connection connection, Clock clock) {
-        CategoriaPCJdbcDAO categoriaDAO = new CategoriaPCJdbcDAO(connection);
-        UsuarioJdbcDAO usuarioDAO = new UsuarioJdbcDAO(connection);
-        ComputadoraJdbcDAO computadoraDAO = new ComputadoraJdbcDAO(connection);
+        JdbcDaoFactory factory = new JdbcDaoFactory(connection);
+        CategoriaPCDAO categoriaDAO = factory.categoria();
+        UsuarioDAO usuarioDAO = factory.usuario();
+        ComputadoraDAO computadoraDAO = factory.computadora();
         usuarioService = new UsuarioService(usuarioDAO);
         categoriaService = new CategoriaPCService(categoriaDAO);
         computadoraService = new ComputadoraService(computadoraDAO, categoriaDAO);
-        sesionService = new SesionService(new SesionJdbcDAO(connection), usuarioDAO, computadoraDAO, categoriaDAO, clock);
+        sesionService = new SesionService(factory.sesion(), usuarioDAO, computadoraDAO, categoriaDAO, clock);
     }
 
     public long registrarUsuario(UsuarioDatosDTO datos, char[] contrasena) throws SQLException {

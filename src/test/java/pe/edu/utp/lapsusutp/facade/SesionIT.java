@@ -187,8 +187,8 @@ class SesionIT {
         assertEquals(inicio.iniciadaEn().plusMinutes(20), fin.finalizadaEn());
         assertEquals(new BigDecimal("0.00"), fin.montoCobrado());
         assertEquals(new BigDecimal("1.00"), new UsuarioJdbcDAO(connection).buscarPorId(cliente).orElseThrow().getSaldo());
-        assertEquals(0, contar("SELECT COUNT(*) FROM pago WHERE id_cliente = ?", cliente));
-        assertEquals(0, contar("SELECT COUNT(*) FROM movimiento_saldo WHERE id_cliente = ?", cliente));
+        assertEquals(0, contar("SELECT COUNT(*) FROM pago WHERE id_usuario = ?", cliente));
+        assertEquals(0, contar("SELECT COUNT(*) FROM movimiento_saldo WHERE id_usuario = ?", cliente));
         assertThrows(ValidacionException.class, () -> facade.iniciarSesionCuenta(pc, cliente, operador));
     }
 

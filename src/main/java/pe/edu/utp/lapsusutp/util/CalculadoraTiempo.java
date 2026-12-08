@@ -48,16 +48,23 @@ public final class CalculadoraTiempo {
             acumulados = Math.addExact(acumulados, tramo.getSeconds());
         }
 
+        BigDecimal anterior = sesion.getConsumoAcumulado().signum() == 0
+                ? consumo(sesion.getTarifaHoraAplicada(), sesion.getSegundosEfectivos())
+                : sesion.getConsumoAcumulado();
         Long limite = switch (sesion.getTipo()) {
             case LIBRE -> null;
             case PROGRAMADA -> sesion.getSegundosProgramados();
-            case CUENTA -> Math.max(sesion.getSegundosEfectivos(),
-                    tiempoEquivalenteSaldo(presupuestoCuenta, sesion.getTarifaHoraAplicada()).getSeconds());
+            case CUENTA -> sesion.getSegundosEfectivos() + tiempoEquivalenteSaldo(
+                    presupuestoCuenta.subtract(anterior).max(BigDecimal.ZERO),
+                    sesion.getTarifaHoraAplicada()).getSeconds();
         };
         long efectivos = limite == null ? acumulados : Math.min(acumulados, limite);
         Long restantes = limite == null ? null
                 : sesion.getEstado() == EstadoSesion.FINALIZADA ? 0L : Math.max(0, limite - efectivos);
-        BigDecimal consumo = consumo(sesion.getTarifaHoraAplicada(), efectivos);
+        BigDecimal nominal = consumo(sesion.getTarifaHoraAplicada(), sesion.getSegundosEfectivos());
+        BigDecimal consumo = anterior.compareTo(nominal) == 0
+                ? consumo(sesion.getTarifaHoraAplicada(), efectivos)
+                : anterior.add(consumo(sesion.getTarifaHoraAplicada(), efectivos - sesion.getSegundosEfectivos()));
         BigDecimal estimado = sesion.getTipo() == TipoSesion.PROGRAMADA
                 ? sesion.getMontoProgramado() : consumo.setScale(2, RoundingMode.HALF_UP);
         boolean vencida = sesion.getEstado() != EstadoSesion.FINALIZADA && limite != null && efectivos >= limite;

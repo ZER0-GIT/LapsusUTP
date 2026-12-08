@@ -1,0 +1,214 @@
+
+<header class="topbar"><strong>LapsusUTP</strong>
+@if(persona();as usuario){<div class="d-flex align-items-center gap-2 flex-wrap">
+<a routerLink="/notificaciones">Notificaciones</a><span>{{usuario.nombre}} · {{usuario.rol}}</span><button class="btn btn-sm btn-outline-light" (click)="salir()">Salir</button>
+</div>}</header>
+@if(!persona()){
+ <main class="login"><section class="surface"><h1>Iniciar sesión</h1>
+ @if(error()){<p class="alert alert-danger" role="alert">{{error()}}</p>}
+ <form (ngSubmit)="entrar()" class="d-grid gap-3">
+ <label>Correo<input class="form-control" type="email" name="correo" [(ngModel)]="correo" required></label>
+ <label>Contraseña<input class="form-control" type="password" name="clave" [(ngModel)]="clave" required></label>
+ <button class="btn btn-primary">Entrar</button></form></section></main>
+}
+<div class="workspace" [hidden]="!persona()">
+ <aside><nav aria-label="Navegación principal">
+ <p>Operaciones</p>
+ @for(item of menu[0].items;track item.ruta){
+ @if(permitida(item.ruta)){<a [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page">{{item.texto}}</a>}
+ }
+ @if(persona()?.rol!=='CLIENTE'){
+ <details class="admin-menu">
+ <summary>Administración</summary>
+ @for(item of menu[1].items;track item.ruta){
+ @if(permitida(item.ruta)){<a [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page">{{item.texto}}</a>}
+ }
+ </details>
+ }
+ </nav></aside>
+ <main class="content">
+ @if(error()){<p class="alert alert-danger" role="alert">{{error()}}</p>}
+ <router-outlet/>
+ </main>
+</div>
+<ng-template #vista let-ruta>
+@switch(ruta){
+ @case('computadoras'){
+ <h1>Computadoras</h1>
+ <section class="surface mb-3" aria-labelledby="recarga-rapida">
+ <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+ <h2 id="recarga-rapida">Recarga rápida</h2>
+ <button class="btn btn-outline-light btn-sm" type="button" (click)="cuentaNueva=true">Crear cuenta</button>
+ </div>
+ <form class="filters recarga-rapida mb-0" (ngSubmit)="recargaRapida()">
+ <div class="cuenta-buscador">
+ <label class="w-100">Nombre o correo<input class="form-control" name="busqueda" [ngModel]="cuentaBusqueda" (ngModelChange)="cuentaBusqueda=$event; buscarCuentas()" autocomplete="off"></label>
+ @if(cuentaActual();as cuenta){
+ <small class="cuenta-correo">{{cuenta.correo}}</small>
+ }@else if(cuentas().length){
+ <div class="cuenta-opciones" aria-label="Cuentas encontradas">
+ @for(c of cuentas();track c.id){
+ <button class="btn btn-sm btn-outline-secondary text-start" type="button" (click)="elegirCuenta(c)">{{c.nombre}}<small>{{c.correo}}</small></button>
+ }
+ </div>
+ }
+ </div>
+ <label>Monto (S/)<input class="form-control" name="montoRapido" type="number" min="0.01" step="0.01" [ngModel]="montoRapido" (ngModelChange)="montoRapido=$event; revisarOferta()" required></label>
+ <button class="btn btn-primary" [disabled]="cuentaSeleccionada()===null || revisandoOferta() || errorOferta() || guardandoRecarga()">Recargar en efectivo</button>
+ <button class="btn btn-outline-light" type="button" [disabled]="cuentaSeleccionada()===null" (click)="consultarSaldoCliente()">Consultar saldo</button>
+ </form>
+ @if(revisandoOferta()){<p class="form-text mb-0">Consultando promociones…</p>}
+ @if(errorOferta()){<p class="form-text mb-0">No se pudieron consultar las promociones. <button type="button" class="btn btn-link btn-sm" (click)="revisarOferta()">Reintentar</button></p>}
+ @if(oferta();as promo){
+ <div class="form-text mt-2">
+ <label><input class="form-check-input me-1" type="checkbox" [(ngModel)]="aplicarOferta"> {{promo.nombre}} · Bono S/ {{promo.bonificacion.toFixed(2)}}</label>
+ <span class="ms-2">Saldo a abonar: <strong>S/ {{((montoRapido ?? 0)+(aplicarOferta?promo.bonificacion:0)).toFixed(2)}}</strong></span>
+ </div>
+ }
+ @if(saldoCliente();as consulta){<p role="status" class="mt-2 mb-0">Saldo del cliente: <strong>S/ {{consulta.saldo.toFixed(2)}}</strong></p>}
+ @if(aviso()){<p role="status" class="mt-2 mb-0">{{aviso()}}</p>}
+ </section>
+ @if(cuentaNueva){
+ <div class="modal-backdrop show"></div>
+ <div class="modal d-block" role="dialog" aria-modal="true" aria-labelledby="nueva-cuenta" (keydown.escape)="cuentaNueva=false">
+ <div class="modal-dialog"><form class="modal-content" (ngSubmit)="crearCuenta()">
+ <div class="modal-header"><h2 id="nueva-cuenta">Crear cuenta de cliente</h2><button class="btn-close" type="button" aria-label="Cerrar" (click)="cuentaNueva=false"></button></div>
+ <div class="modal-body d-grid gap-2">
+ @if(error()){<p role="alert" class="alert alert-danger">{{error()}}</p>}
+ <label>Nombres<input class="form-control" name="nombres" [(ngModel)]="nueva.nombres" required></label>
+ <label>Apellidos<input class="form-control" name="apellidos" [(ngModel)]="nueva.apellidos" required></label>
+ <label>Correo<input class="form-control" type="email" name="correoNuevo" [(ngModel)]="nueva.username" required></label>
+ <label>Contraseña<input class="form-control" type="password" name="claveNueva" minlength="12" maxlength="128" [(ngModel)]="nueva.contrasena" required><small class="form-text">De 12 a 128 caracteres.</small></label>
+ </div><div class="modal-footer"><button class="btn btn-primary">Guardar cuenta</button></div>
+ </form></div></div>
+ }
+ <div class="operaciones-grid"><div>
+ <div class="stats">
+ @for(estado of estados;track estado){<div class="surface"><strong>{{contar(estado)}}</strong><span>{{estado}}</span></div>}
+ </div>
+ <div class="filters">
+ <label>Categoría <select class="form-select form-select-sm" [(ngModel)]="filtroCategoria">
+ <option [ngValue]="null">Todas</option>@for(c of categorias();track c.idCategoriaPC){<option [ngValue]="c.idCategoriaPC">{{c.nombre}}</option>}
+ </select></label>
+ <label>Estado <select class="form-select form-select-sm" [(ngModel)]="filtroEstado">
+ <option value="">Todos</option>@for(estado of estados;track estado){<option>{{estado}}</option>}
+ </select></label>
+ </div>
+ <div class="pc-grid">
+ @for(pc of visibles();track pc.idComputadora){
+ <button class="pc surface" [attr.data-estado]="estado(pc)" (click)="seleccion.set(pc.idComputadora); destino=null">
+ <strong>{{pc.codigo}}</strong><span>{{categoria(pc)}}</span><span>{{estado(pc)}}</span>
+ @if(vigente(pc.idComputadora);as s){<small>{{reloj(s)}} · {{s.tipo}}</small>}
+ </button>
+ }@empty{<p>No hay equipos para estos filtros.</p>}
+ </div>
+ </div>
+ <section class="surface actividad" aria-labelledby="actividad-titulo">
+ <h2 id="actividad-titulo" class="mb-2">Actividad reciente</h2>
+ <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Tipo de actividad">
+ <button class="btn btn-outline-light" [class.active]="actividad()==='pagos'" (click)="cambiarActividad('pagos')">Cobros y recargas</button>
+ <button class="btn btn-outline-light" [class.active]="actividad()==='sesiones'" (click)="cambiarActividad('sesiones')">Historial</button>
+ </div>
+ <div class="table-responsive"><table class="table table-sm">
+ @if(actividad()==='pagos'){
+ <thead><tr><th>Concepto</th><th>Método</th><th>S/</th></tr></thead><tbody>
+ @for(c of cobros().slice(0,10);track c.id_pago){<tr><td>{{c.tipo}}</td><td>{{c.metodo}}</td><td>{{c.monto}}</td></tr>}
+ @empty{<tr><td colspan="3">Sin cobros registrados.</td></tr>}
+ </tbody>
+ }@else{
+ <thead><tr><th>Equipo</th><th>Modalidad</th><th>Estado</th></tr></thead><tbody>
+ @for(s of sesiones().slice(0,10);track s.idSesion){<tr><td>{{codigo(s.idComputadora)}}</td><td>{{s.tipo}}</td><td>{{s.estado}}</td></tr>}
+ @empty{<tr><td colspan="3">Sin sesiones registradas.</td></tr>}
+ </tbody>
+ }
+ </table></div>
+ <a class="d-inline-block mt-2" [routerLink]="actividad()==='pagos'?'/recargas':'/sesiones'">Ver historial completo</a>
+ </section></div>
+ @if(equipoSeleccionado();as pc){
+ <div class="offcanvas-backdrop show" (click)="seleccion.set(null)"></div>
+ <section class="offcanvas offcanvas-end show" role="dialog" aria-modal="true" aria-labelledby="equipo-titulo" (keydown.escape)="seleccion.set(null)">
+ <div class="offcanvas-header"><h2 id="equipo-titulo">{{pc.codigo}}</h2><button class="btn-close" aria-label="Cerrar" (click)="seleccion.set(null)"></button></div>
+ <div class="offcanvas-body">
+ <p>{{categoria(pc)}} · {{estado(pc)}}</p><p>{{pc.descripcion}}</p>
+ @if(error()){<p class="alert alert-danger" role="alert">{{error()}}</p>}
+ @if(vigente(pc.idComputadora);as s){
+ <p>{{s.tipo}} · {{reloj(s)}} · S/ {{s.montoEstimado}}</p>
+ <button class="btn btn-secondary btn-sm" (click)="control(s,s.estado==='PAUSADA'?'reanudar':'pausar')">{{s.estado==='PAUSADA'?'Reanudar':'Pausar'}}</button>
+ <label class="d-block mt-3">Método de pago <select class="form-select" [(ngModel)]="metodo"><option>EFECTIVO</option><option>TRANSFERENCIA</option><option>BILLETERA</option></select></label>
+ <button class="btn btn-outline-light btn-sm mt-2" (click)="control(s,'finalizar')">Finalizar</button>
+ <label class="d-block mt-3">Equipo de destino <select class="form-select" [(ngModel)]="destino"><option [ngValue]="null">Seleccionar</option>
+ @for(item of equipos();track item.idComputadora){@if(estado(item)==='Disponible'){<option [ngValue]="item.idComputadora">{{item.codigo}}</option>}}
+ </select></label>
+ <button class="btn btn-primary btn-sm mt-2" [disabled]="!destino" (click)="transferir(s)">Transferir</button>
+ } @else if(estado(pc)==="Disponible"){
+ <form class="d-grid gap-3" (ngSubmit)="iniciar(pc)">
+ <label>Cliente (ID)<input class="form-control" name="cliente" type="number" [(ngModel)]="cliente"></label>
+ <label>Modalidad<select class="form-select" name="tipo" [(ngModel)]="tipo"><option>LIBRE</option><option>PROGRAMADA</option><option>CUENTA</option></select></label>
+ @if(tipo==='PROGRAMADA'){<label>Minutos<input class="form-control" name="minutos" type="number" min="1" [(ngModel)]="minutos" required></label>}
+ @if(tipo!=='CUENTA'){<label>Método de pago<select class="form-select" name="metodo" [(ngModel)]="metodo"><option>EFECTIVO</option><option>TRANSFERENCIA</option><option>BILLETERA</option></select></label>}
+ <button class="btn btn-primary">Iniciar sesión de uso</button></form>
+ }
+ </div></section>
+ }
+ }
+ @case('sesiones'){
+ <h1>Sesiones e historial</h1><div class="table-responsive surface"><table class="table table-sm">
+ <thead><tr><th>ID</th><th>Equipo</th><th>Modalidad</th><th>Estado</th><th>Tiempo</th></tr></thead><tbody>
+ @for(s of sesiones();track s.idSesion){<tr><td>{{s.idSesion}}</td><td>{{codigo(s.idComputadora)}}</td><td>{{s.tipo}}</td><td>{{s.estado}}</td><td>{{reloj(s)}}</td></tr>}
+ @empty{<tr><td colspan="5">Sin sesiones registradas.</td></tr>}
+ </tbody></table></div>
+ }
+ @case('recargas'){
+ <h1>{{persona()?.rol==='CLIENTE'?'Mi saldo':'Recargas y saldo'}}</h1>
+ @if(persona()?.rol!=='CLIENTE'){<button class="btn btn-primary" (click)="mostrarRecarga=true">Registrar recarga</button>}
+ <button class="btn btn-outline-light ms-2" (click)="consultar('/billetera')">Consultar mi saldo</button>
+ <button class="btn btn-outline-light ms-2" (click)="consultar('/pagos')">Ver pagos</button>
+ @if(mostrarRecarga){
+ <div class="modal-backdrop show" (click)="mostrarRecarga=false"></div>
+ <div class="modal d-block" role="dialog" aria-modal="true" aria-labelledby="recarga-titulo" (keydown.escape)="mostrarRecarga=false">
+ <div class="modal-dialog"><form class="modal-content" (ngSubmit)="guardarRecarga()">
+ <div class="modal-header"><h2 id="recarga-titulo">Registrar recarga</h2><button type="button" class="btn-close" aria-label="Cerrar" (click)="mostrarRecarga=false"></button></div>
+ <div class="modal-body d-grid gap-3">
+ @if(error()){<p class="alert alert-danger" role="alert">{{error()}}</p>}
+ <label>Cliente (ID)<input class="form-control" name="cliente" type="number" min="1" [(ngModel)]="cliente" required></label>
+ <label>Monto (S/)<input class="form-control" name="monto" type="number" min=".01" step=".01" [(ngModel)]="monto" required></label>
+ <label>Promoción (ID)<input class="form-control" name="promo" type="number" [(ngModel)]="promocion"></label>
+ <label>Método<select class="form-select" name="pago" [(ngModel)]="metodoRecarga"><option>EFECTIVO</option><option>TRANSFERENCIA</option></select></label>
+ </div><div class="modal-footer"><button class="btn btn-primary">Guardar recarga</button></div>
+ </form></div></div>
+ }
+ <ng-container [ngTemplateOutlet]="datosConsulta"/>
+ }
+ @case('notificaciones'){
+ <h1>Notificaciones</h1><button class="btn btn-outline-light" (click)="consultar('/notificaciones')">Actualizar</button>
+ <ng-container [ngTemplateOutlet]="datosConsulta"/>
+ }
+ @case('reportes'){
+ <h1>Reportes de ingresos</h1>
+ <section class="surface">
+ <form class="filters" (ngSubmit)="reportar()">
+ <label>Desde<input class="form-control" name="desde" type="date" [(ngModel)]="desde" required></label>
+ <label>Hasta<input class="form-control" name="hasta" type="date" [(ngModel)]="hasta" required></label>
+ <button class="btn btn-primary">Consultar</button></form>
+ @if(ingresos()){
+ <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Fecha</th><th>Concepto</th><th>Ingreso (S/)</th></tr></thead><tbody>
+ @for(fila of ingresos();track fila.fecha+fila.tipo){<tr><td>{{fila.fecha}}</td><td>{{fila.tipo}}</td><td>{{fila.ingreso}}</td></tr>}
+ @empty{<tr><td colspan="3">Sin ingresos en el rango.</td></tr>}
+ </tbody></table></div>}
+ </section>
+ }
+ @default{
+ <lapsus-admin [seccion]="ruta"/>
+ }
+}
+</ng-template>
+<ng-template #datosConsulta>
+@if(saldo()!==null){<p class="saldo">Saldo disponible <strong>S/ {{saldo()}}</strong></p>}
+@if(filasConsulta();as filas){
+ @if(filas.length){<div class="table-responsive surface mt-3"><table class="table table-sm">
+ <thead><tr>@for(col of columnas(filas[0]);track col){<th>{{etiqueta(col)}}</th>}</tr></thead>
+ <tbody>@for(fila of filas;track $index){<tr>@for(col of columnas(filas[0]);track col){<td>{{fila[col] ?? '—'}}</td>}</tr>}</tbody>
+ </table></div>}@else{<p class="mt-3">Sin registros.</p>}
+}
+</ng-template>
+

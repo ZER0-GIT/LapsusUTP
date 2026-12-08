@@ -1,42 +1,38 @@
 package pe.edu.utp.lapsusutp.controller;
 
-import jakarta.servlet.ServletException;
+import jakarta.inject.Inject;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import pe.edu.utp.lapsusutp.config.DatabaseConnection;
-import pe.edu.utp.lapsusutp.facade.LapsusFacade;
-import pe.edu.utp.lapsusutp.model.CategoriaPC;
-
+import jakarta.servlet.http.*;
+import jakarta.servlet.ServletException;
+import jakarta.json.JsonObject;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @WebServlet("/computadoras")
 public class ComputadoraServlet extends HttpServlet {
+    @Inject ApiRestClient api;
 
-    private static final long serialVersionUID = 1L;
+    public static List<Map<String,Object>> filas(jakarta.json.JsonArray datos) {
+        return datos.getValuesAs(JsonObject.class).stream().map(equipo -> Map.<String,Object>of(
+                "codigo", equipo.getString("codigo"),
+                "descripcion", equipo.isNull("descripcion") ? "" : equipo.getString("descripcion"),
+                "habilitada", equipo.getBoolean("habilitada"))).toList();
+    }
 
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setReadOnly(true);
-            LapsusFacade facade = new LapsusFacade(connection);
-            Map<Long, CategoriaPC> categorias = new HashMap<>();
-            for (CategoriaPC categoria : facade.listarCategoriasPC()) {
-                categorias.put(categoria.getIdCategoriaPC(), categoria);
-            }
-            request.setAttribute("computadoras", facade.listarComputadoras());
-            request.setAttribute("categorias", categorias);
-        } catch (SQLException | IllegalStateException exception) {
-            getServletContext().log("No se pudo consultar el listado de computadoras.", exception);
-            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-            request.setAttribute("error", "No se pudo cargar el listado. Inténtalo nuevamente en unos momentos.");
+    @Override protected void doGet(HttpServletRequest req, HttpServletResponse res) throws IOException, ServletException {
+        if (req.getSession(false) == null || req.getSession(false).getAttribute("clienteApi") == null) {
+            res.sendRedirect(req.getContextPath() + "/acceso.jsp");
+            return;
         }
-        request.getRequestDispatcher("/WEB-INF/views/computadoras.jsp").forward(request, response);
+        try {
+            req.setAttribute("equipos", filas(api.listar(req.getSession(false), "/computadoras")));
+            req.getRequestDispatcher("/WEB-INF/views/equipos-api.jsp").forward(req, res);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            res.sendError(503);
+        } catch (IOException e) {
+            res.sendError(503, "No se pudo consultar la API.");
+        }
     }
 }

@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<aside class="lapsus-nav"><nav aria-label="Navegación académica">
+ <a href="${pageContext.request.contextPath}/computadoras">Computadoras · JSP</a>
+ <a href="${pageContext.request.contextPath}/equipos.xhtml">Computadoras · JSF</a>
+ <a href="${pageContext.request.contextPath}/categorias.xhtml">Categorías · PrimeFaces</a>
+</nav></aside>
